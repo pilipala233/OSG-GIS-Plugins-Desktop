@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>osgGISPlugins Desktop</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: file: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data: file: https:; worker-src 'self' blob: data: file:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: file: https:; connect-src 'self' data: blob: file: https:;">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/cesium@1.130.0/Build/Cesium/Widgets/widgets.css">
+</head>
+<body>
+  <!-- 使用 tab 页替换工具选择栏 -->
+  <div class="tabs">
+    <div class="tab-header">
+      <div class="tab-item active" data-tool="model23dtiles">
+        <i class="fas fa-cube"></i>
+        模型转3DTiles
+      </div>
+      <div class="tab-item" data-tool="b3dm2gltf">
+        <i class="fas fa-exchange-alt"></i>
+        B3DM转GLTF
+      </div>
+      <div class="tab-item" data-tool="simplifier">
+        <i class="fas fa-compress-alt"></i>
+        模型简化
+      </div>
+      <div class="tab-item" data-tool="texturepacker">
+        <i class="fas fa-th"></i>
+        纹理打包
+      </div>
+    </div>
+    
+    <div class="tab-content">
+      <div id="model23dtiles-form" class="tool-form active">
+        <h1>model23dtiles</h1>
+        <div id="tool-form">
+          <!-- 输入输出组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              输入输出设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="input-file">输入文件 (i):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择需要转换的3D模型文件，支持.obj、.fbx、.gltf等格式</div>
+                </div>
+                <input type="text" id="input-file" readonly required>
+                <button type="button" id="choose-input-file">选择文件</button>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="output-dir">输出目录 (o):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择转换后的3D瓦片数据保存位置</div>
+                </div>
+                <input type="text" id="output-dir" readonly required>
+                <button type="button" id="choose-output-dir">选择文件夹</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 纹理相关组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              纹理设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="texture-format">纹理格式 (tf):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择输出的纹理格式，不同格式有不同的压缩率和兼容性</div>
+                </div>
+                <select id="texture-format" required>
+                  <option value="jpg">JPG</option>
+                  <option value="png">PNG</option>
+                  <option value="webp">WebP</option>
+                  <option value="ktx2">KTX2</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="max-texture-width">单张纹理最大宽度 (maxTextureWidth):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择单张纹理的最大宽度，单位为像素</div>
+                </div>
+                <input type="number" id="max-texture-width" min="128" max="8192" step="128" value="256" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="max-texture-height">单张纹理最大高度 (maxTextureHeight):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择单张纹理的最大高度，单位为像素</div>
+                </div>
+                <input type="number" id="max-texture-height" min="128" max="8192" step="128" value="256" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="max-texture-atlas-width">纹理图集最大宽度 (maxTextureAtlasWidth):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择纹理图集的最大宽度，单位为像素</div>
+                </div>
+                <input type="number" id="max-texture-atlas-width" min="128" max="8192" step="128" value="2048" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="max-texture-atlas-height">纹理图集最大高度 (maxTextureAtlasHeight):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择纹理图集的最大高度，单位为像素</div>
+                </div>
+                <input type="number" id="max-texture-atlas-height" min="128" max="8192" step="128" value="2048" required>
+              </div>
+            </div>
+          </div>
+
+          <!-- 简化和压缩相关组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              简化和压缩设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="tiling-type">瓦片结构 (t):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择瓦片划分方式，不同结构适用于不同的场景</div>
+                </div>
+                <select id="tiling-type" required>
+                  <option value="kd">KD树</option>
+                  <option value="quad">四叉树</option>
+                  <option value="oc">八叉树</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="vertex-format">顶点压缩 (vf):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择顶点压缩方式，可以减小文件大小，提高加载速度</div>
+                </div>
+                <select id="vertex-format" required>
+                  <option value="none">None</option>
+                  <option value="draco">Draco</option>
+                  <option value="meshopt">Meshopt</option>
+                  <option value="quantize">Quantize</option>
+                  <option value="quantize_meshopt">Quantize + Meshopt</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="compress-level">压缩级别 (compressLevel):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择压缩级别，不同级别有不同的压缩率和质量</div>
+                </div>
+                <select id="compress-level" required>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="ratio">简化比例 (ratio):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择简化比例，可以减小文件大小，提高加载速度</div>
+                </div>
+                <input type="number" id="ratio" step="0.1" value="0.5" required>
+              </div>
+            </div>
+          </div>
+
+          <!-- 位置和偏移相关组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              位置和偏移设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="latitude">纬度 (lat):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择纬度，范围为-90到90</div>
+                </div>
+                <input type="number" id="latitude" step="0.000001" min="-90" max="90" value="30.0" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="longitude">经度 (lng):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择经度，范围为-180到180</div>
+                </div>
+                <input type="number" id="longitude" step="0.000001" min="-180" max="180" value="116.0" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="height">高度 (height):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择高度，单位为米</div>
+                </div>
+                <input type="number" id="height" step="0.0001" value="300.0" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="translation-x">X 轴平移 (translationX):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择X轴平移，单位为米</div>
+                </div>
+                <input type="number" id="translation-x" step="0.001" value="0.0" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="translation-y">Y 轴平移 (translationY):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择Y轴平移，单位为米</div>
+                </div>
+                <input type="number" id="translation-y" step="0.001" value="0.0" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="translation-z">Z 轴平移 (translationZ):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择Z轴平移，单位为米</div>
+                </div>
+                <input type="number" id="translation-z" step="0.001" value="0.0" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="up-axis">向上轴 (upAxis):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择向上轴，可以是X、Y或Z</div>
+                </div>
+                <select id="up-axis" required>
+                  <option value="X">X</option>
+                  <option value="Y" selected>Y</option>
+                  <option value="Z">Z</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="scale-x">X轴缩放 (scaleX):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">在x方向上缩放模型，用于变换模型单位，默认值为1</div>
+                </div>
+                <input type="number" id="scale-x" step="0.01" value="1.0" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="scale-y">Y轴缩放 (scaleY):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">在y方向上缩放模型，用于变换模型单位，默认值为1</div>
+                </div>
+                <input type="number" id="scale-y" step="0.01" value="1.0" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="scale-z">Z轴缩放 (scaleZ):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">在z方向上缩放模型，用于变换模型单位，默认值为1</div>
+                </div>
+                <input type="number" id="scale-z" step="0.01" value="1.0" required>
+              </div>
+            </div>
+          </div>
+
+          <!-- 坐标系设置组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              坐标系设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="coord-mode">坐标模式:</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择坐标模式：经纬度模式或投影坐标系模式</div>
+                </div>
+                <select id="coord-mode" required>
+                  <option value="latlon" selected>经纬度模式</option>
+                  <option value="epsg">投影坐标系模式</option>
+                </select>
+              </div>
+
+              <div class="form-group" id="epsg-group" style="display: none;">
+                <div class="label-wrapper">
+                  <label for="epsg">EPSG编码 (epsg):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">输入投影坐标系的EPSG编码，如4549</div>
+                </div>
+                <input type="number" id="epsg" value="4549">
+              </div>
+            </div>
+          </div>
+
+          <!-- 性能优化设置组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              性能优化设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="max-triangle-count">最大三角面数量 (maxTriangleCount):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">3dtiles瓦片的最大三角面数量，默认为20万</div>
+                </div>
+                <input type="number" id="max-triangle-count" min="1000" max="1000000" step="1000" value="200000" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="max-drawcall-count">最大Drawcall数量 (maxDrawcallCommandCount):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">3dtiles瓦片的最大drawcall数量，默认值为20</div>
+                </div>
+                <input type="number" id="max-drawcall-count" min="1" max="100" value="20" required>
+              </div>
+            </div>
+          </div>
+
+          <!-- 特殊选项设置组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              特殊选项设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="recompute-normal">重新计算法线 (recomputeNormal):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">启用此选项将重新计算模型的法线</div>
+                </div>
+                <input type="checkbox" id="recompute-normal">
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="unlit">无光照材质 (unlit):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">启用KHR_materials_unlit扩展，适用于烘焙过的模型</div>
+                </div>
+                <input type="checkbox" id="unlit">
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="execute-button">执行</button>
+        </div>
+      </div>
+
+      <!-- B3DM转GLTF工具表单 -->
+      <div id="b3dm2gltf-form" class="tool-form">
+        <h1>b3dm2gltf</h1>
+        <div id="b3dm2gltf-tool-form">
+          <!-- 输入输出组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              输入输出设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="b3dm-input-file">输入B3DM文件 (i):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择需要转换的B3DM文件</div>
+                </div>
+                <input type="text" id="b3dm-input-file" readonly required>
+                <button type="button" id="choose-b3dm-input-file">选择文件</button>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="gltf-output-file">输出GLTF/GLB文件 (o):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择转换后的GLTF或GLB文件保存位置</div>
+                </div>
+                <input type="text" id="gltf-output-file" readonly required>
+                <button type="button" id="choose-gltf-output-file">选择保存位置</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="b3dm2gltf-execute-button">执行</button>
+        </div>
+      </div>
+
+      <!-- 模型简化工具表单 -->
+      <div id="simplifier-form" class="tool-form">
+        <h1>simplifier</h1>
+        <div id="simplifier-tool-form">
+          <!-- 输入输出组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              输入输出设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="simplifier-input-file">输入3D模型 (i):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择需要简化的3D模型文件，支持.obj、.fbx、.gltf等格式</div>
+                </div>
+                <input type="text" id="simplifier-input-file" readonly required>
+                <button type="button" id="choose-simplifier-input-file">选择文件</button>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="simplifier-output-file">输出简化模型 (o):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择简化后的3D模型保存位置</div>
+                </div>
+                <input type="text" id="simplifier-output-file" readonly required>
+                <button type="button" id="choose-simplifier-output-file">选择保存位置</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 简化设置组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              简化设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="simplifier-ratio">简化比例 (ratio):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">简化比例，值越小简化程度越高</div>
+                </div>
+                <input type="number" id="simplifier-ratio" step="0.1" min="0.1" max="1.0" value="0.5" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="aggressive-mode">激进模式 (aggressive):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">更激进的简化方式，不保留拓扑</div>
+                </div>
+                <input type="checkbox" id="aggressive-mode">
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="simplifier-execute-button">执行</button>
+        </div>
+      </div>
+
+      <!-- 纹理打包工具表单 -->
+      <div id="texturepacker-form" class="tool-form">
+        <h1>texturepacker</h1>
+        <div id="texturepacker-tool-form">
+          <!-- 输入输出组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              输入输出设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="texturepacker-input">输入纹理 (i):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择待打包的纹理图片文件夹或单个图片文件</div>
+                </div>
+                <input type="text" id="texturepacker-input" readonly required>
+                <button type="button" id="choose-texturepacker-input">选择文件夹</button>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="texturepacker-output">输出纹理图集 (o):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">选择输出的纹理图集文件保存位置</div>
+                </div>
+                <input type="text" id="texturepacker-output" readonly required>
+                <button type="button" id="choose-texturepacker-output">选择保存位置</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 图集设置组 -->
+          <div class="section">
+            <h2 class="section-header">
+              <i class="fas fa-chevron-down"></i>
+              图集设置
+            </h2>
+            <div class="section-content">
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="atlas-width">纹理图集宽度 (width):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">纹理图集的最大宽度，单位为像素</div>
+                </div>
+                <input type="number" id="atlas-width" min="128" max="8192" step="128" value="2048" required>
+              </div>
+
+              <div class="form-group">
+                <div class="label-wrapper">
+                  <label for="atlas-height">纹理图集高度 (height):</label>
+                  <i class="help-icon fas fa-circle-question"></i>
+                  <div class="tooltip">纹理图集的最大高度，单位为像素</div>
+                </div>
+                <input type="number" id="atlas-height" min="128" max="8192" step="128" value="2048" required>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="texturepacker-execute-button">执行</button>
+        </div>
+      </div>
+
+    </div>
+
+    </div>
+  </div>
+
+  <h2>输出日志</h2>
+  <pre id="output"></pre>
+
+  <!-- 预览区域 - 只在支持预览的工具中显示 -->
+  <div class="preview-section" id="preview-section" style="display: none;">
+    <button type="button" id="preview-button" disabled>
+      <i class="fas fa-folder-open"></i> 查看结果
+    </button>
+    <div id="cesiumContainer" style="display: none; width: 100%; height: 600px; margin-top: 10px; border: 1px solid #ddd; border-radius: 4px;"></div>
+  </div>
+
+  <script src="https://unpkg.com/cesium@1.130.0/Build/Cesium/Cesium.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

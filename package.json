@@ -1,0 +1,24 @@
+{
+  "name": "osg-gis-plugins-desktop",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "electron-packager . osg-gis-plugins-desktop --platform=win32 --arch=x64 --out=dist --overwrite --extra-resource=tools",
+    "build:linux": "electron-packager . osg-gis-plugins-desktop --platform=linux --arch=x64 --out=dist --overwrite --extra-resource=tools",
+    "build:mac": "electron-packager . osg-gis-plugins-desktop --platform=darwin --arch=x64 --out=dist --overwrite --extra-resource=tools"
+  },
+  "keywords": [],
+  "author": "wty",
+  "license": "ISC",
+  "description": "A desktop application for osgGIS plugins.",
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-packager": "^17.1.2",
+    "electron-reload": "^2.0.0-alpha.1"
+  },
+  "dependencies": {
+    "cesium": "^1.130.0"
+  }
+}
